@@ -19,6 +19,7 @@ import {
   Zap,
   Moon,
   Sun,
+  GitPullRequest, // Imported for PR features
 } from "lucide-react"
 
 export default function Dashboard() {
@@ -28,6 +29,12 @@ export default function Dashboard() {
     { id: 1, name: "E-commerce API", language: "JavaScript", status: "completed", issues: 3, fixed: 3 },
     { id: 2, name: "Data Pipeline", language: "Python", status: "in-progress", issues: 7, fixed: 4 },
     { id: 3, name: "Mobile App Backend", language: "TypeScript", status: "pending", issues: 12, fixed: 0 },
+  ])
+
+  // New state tracking open PR Reviews assigned to or authored by the user
+  const [activePRs] = useState([
+    { id: 1, title: "feat: Add OAuth2 authentication flow", project: "E-commerce API", author: "Sarah Jenkins", changes: "+142 -32", status: "Review Required" },
+    { id: 2, title: "fix: Memory leak in stream processing", project: "Data Pipeline", author: "Alex Rivera", changes: "+12 -45", status: "Approved" },
   ])
 
   const router = useRouter()
@@ -47,12 +54,11 @@ export default function Dashboard() {
 
   const handleLogout = () => {
     console.log("[v0] Logout clicked")
-    // Placeholder for logout logic
     router.push("/")
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
       <header className="border-b bg-card/50 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
@@ -102,12 +108,12 @@ export default function Dashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Security Scans</CardTitle>
-              <Shield className="h-4 w-4 text-blue-500" />
+              <CardTitle className="text-sm font-medium">Active PR Reviews</CardTitle>
+              <GitPullRequest className="h-4 w-4 text-orange-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">89</div>
-              <p className="text-xs text-muted-foreground">+7 vulnerabilities found</p>
+              <div className="text-2xl font-bold">{activePRs.length}</div>
+              <p className="text-xs text-muted-foreground">Requires your attention</p>
             </CardContent>
           </Card>
 
@@ -125,8 +131,9 @@ export default function Dashboard() {
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Recent Projects */}
-          <div className="lg:col-span-2">
+          {/* Left Column - Recent Projects & PR Reviews */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Projects Card */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
@@ -153,7 +160,7 @@ export default function Dashboard() {
                           <p className="text-sm font-medium">
                             {project.fixed}/{project.issues} issues fixed
                           </p>
-                          <Progress value={(project.fixed / project.issues) * 100} className="w-20 h-2" />
+                          <Progress value={(project.fixed / (project.issues || 1)) * 100} className="w-20 h-2" />
                         </div>
                         <Badge
                           variant={
@@ -178,6 +185,44 @@ export default function Dashboard() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* NEW: Pull Request Reviews Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <GitPullRequest className="h-5 w-5 text-orange-500" />
+                  <span>Pull Request Reviews</span>
+                </CardTitle>
+                <CardDescription>Code reviews waiting for automated or peer sign-off</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {activePRs.map((pr) => (
+                    <div key={pr.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-lg gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center space-x-2">
+                          <h4 className="font-medium text-sm sm:text-base">{pr.title}</h4>
+                          <span className="text-xs text-emerald-500 font-mono font-semibold bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                            {pr.changes}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {pr.project} • Opened by <span className="text-foreground font-medium">{pr.author}</span>
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between sm:justify-end space-x-3">
+                        <Badge variant={pr.status === "Approved" ? "default" : "destructive"}>
+                          {pr.status}
+                        </Badge>
+                        <Button size="sm" variant="outline" onClick={() => router.push(`/pr/${pr.id}`)}>
+                          Review
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Right Column - Quick Actions & Activity */}
@@ -191,6 +236,15 @@ export default function Dashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                {/* NEW: Audit Pull Request Button */}
+                <Button 
+                  variant="outline" 
+                  className="w-full justify-start bg-transparent border-orange-500/30 text-orange-500 hover:bg-orange-500/10 hover:text-orange-500"
+                  onClick={() => router.push("/pr/new")}
+                >
+                  <GitPullRequest className="h-4 w-4 mr-2" />
+                  Audit Pull Request
+                </Button>
                 <Button variant="outline" className="w-full justify-start bg-transparent">
                   <Code2 className="h-4 w-4 mr-2" />
                   Analyze Code
@@ -229,6 +283,13 @@ export default function Dashboard() {
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex items-start space-x-3">
+                    <div className="w-2 h-2 bg-orange-500 rounded-full mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium">PR approved: Memory leak fix</p>
+                      <p className="text-xs text-muted-foreground">Data Pipeline • Just now</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start space-x-3">
                     <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                     <div>
                       <p className="text-sm font-medium">Fixed 3 security vulnerabilities</p>
@@ -240,13 +301,6 @@ export default function Dashboard() {
                     <div>
                       <p className="text-sm font-medium">Generated unit tests</p>
                       <p className="text-xs text-muted-foreground">Data Pipeline • 4 hours ago</p>
-                    </div>
-                  </div>
-                  <div className="flex items-start space-x-3">
-                    <div className="w-2 h-2 bg-orange-500 rounded-full mt-2"></div>
-                    <div>
-                      <p className="text-sm font-medium">Code review completed</p>
-                      <p className="text-xs text-muted-foreground">Mobile App Backend • 1 day ago</p>
                     </div>
                   </div>
                 </div>
